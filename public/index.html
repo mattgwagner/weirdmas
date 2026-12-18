@@ -38,9 +38,12 @@ button.green{background:#6fe39a;box-shadow:0 5px 0 #2f9a57}
 .hot:disabled{opacity:1;cursor:default}
 #plots .hot:hover:not(:disabled){background:#ffffff1c}
 #vBar,#sBar{position:absolute;left:0;right:0;bottom:2.2vh;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:0 1vw}
-#tray{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:#000b;border-radius:18px;padding:6px 8px;max-width:min(1500px,96vw);pointer-events:auto}
+#tray{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:max-content;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:#000b;border-radius:18px;padding:6px 8px;max-width:min(1500px,96vw);pointer-events:auto}
 #tray button{font-size:clamp(13px,1vw,19px);padding:.3em .55em;border-radius:12px;background:#f3e6cf;box-shadow:0 4px 0 #a58e6a}
 #tray button .e{font-size:1.45em;display:block;line-height:1.1}
+#tray.compact button .t{display:none}
+#tray.compact button{padding:.2em .35em}
+#tray.compact button .e{font-size:1.7em}
 #tray button.on{background:#6fe39a;box-shadow:0 4px 0 #2f9a57;outline:3px solid #fff}
 #tray .lockedN{font-size:clamp(13px,1vw,18px);color:#ffe7b0;align-self:center;padding:0 .5em;font-weight:800}
 #vMsg,#sayS{background:#000b;border-radius:16px;padding:.3em .85em;font-size:clamp(17px,1.5vw,29px);font-weight:800;max-width:60vw}
@@ -67,6 +70,10 @@ button.green{background:#6fe39a;box-shadow:0 5px 0 #2f9a57}
 #keyStrip .kc.hl{background:#ffd34d;color:var(--ink);border-color:#fff;animation:glow 1s infinite alternate}
 #keyStrip .kc.hl .b{color:var(--ink)}
 #keyStrip .kc.from{background:#5fb8ff;color:var(--ink)}
+#keyStrip.grid{max-width:520px;gap:5px}
+#keyStrip.grid .kc .a{font-size:1.5em}
+#keyStrip .kh{font-weight:900;color:#ffd34d;font-size:clamp(15px,1.3vw,25px);align-self:center}
+#keyStrip.morse .kc .b{font-size:.8em;white-space:nowrap}
 @keyframes glow{to{box-shadow:0 0 18px #ffd34d}}
 #letters{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;max-width:1000px;margin:.2em auto}
 #letters button{padding:.25em 0;font-size:clamp(17px,1.5vw,29px);background:#fff;box-shadow:0 4px 0 #a58e6a;border-radius:12px}
@@ -80,8 +87,11 @@ button.green{background:#6fe39a;box-shadow:0 5px 0 #2f9a57}
 #accSay{min-height:1.4em;color:#ffe7b0;font-weight:800;font-size:clamp(16px,1.35vw,26px)}
 #stakeBtns .hot{border-radius:50%}
 #stakeBtns .hot:hover:not(:disabled){background:#ffffff14}
-#jList{display:flex;flex-direction:column;gap:8px;margin:.4em auto 1em;max-width:640px}
-.jRow{display:flex;gap:10px;align-items:center;background:#ffffff12;border-radius:14px;padding:6px 10px;font-size:clamp(16px,1.35vw,26px);font-weight:800;text-align:left}
+#jList{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:.3em auto .7em;text-align:left}
+#jList>div{display:flex;flex-direction:column;gap:6px}
+#jList h3{margin:0 0 .1em;font-size:clamp(17px,1.4vw,27px);color:#ffe7b0}
+#sJournal{width:min(1240px,96vw)}
+.jRow{display:flex;gap:10px;align-items:center;background:#ffffff12;border-radius:14px;padding:4px 10px;font-size:clamp(15px,1.2vw,23px);font-weight:800;text-align:left}
 .jRow .n{flex:1}
 .jRow button{padding:.25em .8em}
 #plList{display:flex;flex-direction:column;gap:10px;margin:.4em auto 1em;max-width:520px}
@@ -204,7 +214,7 @@ button.green{background:#6fe39a;box-shadow:0 5px 0 #2f9a57}
   </section>
 
   <section id="sFinale" class="card journal" hidden>
-    <h2>🎄 Weirdmas is saved!</h2>
+    <h2 id="finaleT">🎄 Weirdmas is saved!</h2>
     <p id="finaleP"></p>
     <div id="finaleNew"></div>
     <div class="row"><button id="finaleBtn" class="green">🏗️ To the village!</button></div>
@@ -226,7 +236,13 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 // ==CORE== codes, cases, pieces
 const AZ = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const SYM = ["▲", "●", "■", "◆", "★", "☾", "♥", "♣", "♠", "✚", "✿", "☀", "☂", "♪", "⌂", "✦", "◐", "♦", "☁", "✕", "▼", "◀", "▶", "○", "□", "△"];
-const SHIFT = { shift1: 1, shift3: 3 };
+const SHIFT = { shift1: 1, shift3: 3, shift2: 2 };
+// Morse: dots and dashes, A to Z.
+// Stored as . and -, shown as • and ▬ with a gap between each so dashes never run together.
+const MORSE = [".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.."]
+  .map(m => [...m].map(c => c === "." ? "•" : "▬").join(" "));
+// Grid: six letters to a row. "3·2" is row 3, letter 2.
+const gridTok = i => `${Math.floor(i / 6) + 1}·${i % 6 + 1}`;
 function mathTok(n) {
   const opts = [];
   for (let a = 1; a < n; a++) if (a <= 12 && n - a <= 12) opts.push(`${a}+${n - a}`);
@@ -237,10 +253,21 @@ function mathTok(n) {
   const pools = [opts, mul, sub].filter(p => p.length);
   return pick(pick(pools));
 }
+// Two steps: times first, then plus or minus. Small times tables only.
+function math2Tok(n) {
+  const opts = [];
+  for (let a = 2; a <= 5; a++) for (let b = a; b <= 5; b++) {
+    const p = a * b;
+    if (n - p >= 1 && n - p <= 9) opts.push(`${a}×${b}+${n - p}`);
+    if (p - n >= 1 && p - n <= 5) opts.push(`${a}×${b}−${p - n}`);
+  }
+  return pick(opts);
+}
 function evalTok(s) {
   let m = /^(\d+)\+(\d+)$/.exec(s); if (m) return +m[1] + +m[2];
   m = /^(\d+)×(\d+)$/.exec(s); if (m) return +m[1] * +m[2];
   m = /^(\d+)−(\d+)$/.exec(s); if (m) return +m[1] - +m[2];
+  m = /^(\d+)×(\d+)([+−])(\d+)$/.exec(s); if (m) return +m[1] * +m[2] + (m[3] === "+" ? 1 : -1) * +m[4];
   return NaN;
 }
 // One token per letter: what the note shows.
@@ -252,15 +279,24 @@ function encode(c, word) {
     if (c in SHIFT) return AZ[(i + SHIFT[c]) % 26];
     if (c === "mirror") return AZ[25 - i];
     if (c === "sym") return SYM[i];
+    if (c === "rev") return String(26 - i);
+    if (c === "grid") return gridTok(i);
+    if (c === "morse") return MORSE[i];
+    if (c === "dbl") return String((i + 1) * 2);
+    if (c === "math2") return math2Tok(i + 1);
     throw new Error("unknown code " + c);
   });
 }
 function decodeTok(c, t) {
   if (c === "num") return AZ[+t - 1];
-  if (c === "math") return AZ[evalTok(t) - 1];
+  if (c === "math" || c === "math2") return AZ[evalTok(t) - 1];
   if (c in SHIFT) return AZ[(AZ.indexOf(t) - SHIFT[c] + 26) % 26];
   if (c === "mirror") return AZ[25 - AZ.indexOf(t)];
   if (c === "sym") return AZ[SYM.indexOf(t)];
+  if (c === "rev") return AZ[26 - +t];
+  if (c === "grid") { const [r, k] = t.split("·").map(Number); return AZ[(r - 1) * 6 + k - 1]; }
+  if (c === "morse") return AZ[MORSE.indexOf(t)];
+  if (c === "dbl") return AZ[+t / 2 - 1];
 }
 
 const PIECES = {
@@ -272,6 +308,13 @@ const PIECES = {
   station: ["Train station", "🚂"], cane: ["Candy cane", "🍭"],
   toyshop: ["Toy shop", "🧸"], gazebo: ["Gazebo", "🎶"],
   tower: ["Water tower", "💧"], statue: ["Triangle statue", "🔺"],
+  postoffice: ["Post office", "📮"], present: ["Giant present", "🎁"],
+  snowfort: ["Snow fort", "❄️"], reindeer: ["Reindeer", "🦌"],
+  cocoa: ["Cocoa stand", "☕"], carousel: ["Carousel", "🎠"],
+  clocktower: ["Clock tower", "🕰️"], bridge: ["Bridge", "🌉"],
+  firehouse: ["Firehouse", "🚒"], bells: ["Bell arch", "🔔"],
+  library: ["Library", "📚"], fountain: ["Frozen fountain", "⛲"],
+  icecastle: ["Ice castle", "🏰"], fireworks: ["Fireworks", "🎆"],
 };
 const START_PIECES = ["pine", "lamp", "snowman"];
 const PROPS_A = [[560, 655], [745, 585], [930, 690], [1110, 600], [1290, 690], [1470, 600]];
@@ -337,9 +380,74 @@ const CASES = [
     clues: [["HOLD", "The Journal says: hold on to each other.", "math"], ["HANDS", "A drawing of lots of hands, all together.", "shift3"], ["CIRCLE", "Make a big circle around the Christmas tree!", "sym"]],
     q: "How do we stop Bill?", sus: [["⛄", "Throw snowballs at him"], ["🤝", "Hold hands in a big circle"], ["🙏", "Ask him nicely"]], ans: 1,
     solved: "Everybody held hands around the Christmas tree. Bill yelled \"NOT FAIR!\" and blinked away in a puff of glitter. The snow fell DOWN again!",
-    reward: ["tower", "statue"],
+    reward: ["tower", "statue"], finale: true,
+  },
+  // Book 2: the Winter Notebook. Original culprits; the raccoon decoy joins every stakeout.
+  {
+    id: "mitten", book: 2, title: "The Mitten Mystery", place: "square", code: "rev", creature: "mole", cName: "the mitten mole",
+    intro: "Every mitten in town is gone! Left ones, right ones, even the tiny baby ones. The Winter Notebook says this code counts BACKWARDS. 1 is Z, 2 is Y... all the way to 26, which is A!",
+    props: ["snowpile", "bush", "mailbox", "barrel", "snowpile", "crate"],
+    clues: [["DIRT", "Little piles of dirt next to every empty mitten hook."], ["HOLE", "A round hole in the snow. It goes down, down, DOWN."], ["FUZZ", "A trail of mitten fuzz, leading right into the hole."]],
+    q: "Who took the mittens?", sus: [["🐦", "A sneaky crow"], ["🕳️", "Something that digs"], ["🧤", "The mittens ran away"]], ans: 1,
+    solved: "A little mole was using all the mittens to build the coziest nest ever! Everybody got their mittens back, and the mole got its very own knitted blanket.",
+    reward: ["postoffice", "present"],
+  },
+  {
+    id: "yeti", book: 2, title: "The Snowman Shuffle", place: "pond", code: "shift2", creature: "yeti", cName: "the baby yeti",
+    intro: "Every morning the snowmen are in new places. Last night three of them were out on the skating pond! This code moved every letter 2 forward. Count back 2!",
+    props: ["bush", "snowpile", "log", "snowpile", "sign", "bush"],
+    clues: [["FUR", "White fur, stuck on a snowman's carrot nose."], ["STOMP", "Giant footprints. With only three toes!"], ["LONELY", "A sad drawing of one snowman, all by itself."]],
+    q: "Who keeps moving the snowmen?", sus: [["🌬️", "The wind"], ["⛄", "The snowmen came alive"], ["👣", "A baby yeti"]], ans: 2,
+    solved: "A baby yeti was building snowmen so it would have friends to skate with. Now the whole town goes skating with it every Saturday!",
+    reward: ["snowfort", "reindeer"],
+  },
+  {
+    id: "cocoa", book: 2, title: "The Cocoa Caper", place: "bakery", code: "grid", creature: "glob", cName: "the marshmallow blob",
+    intro: "Somebody drinks ALL the hot cocoa at the bakery. Every pot, every night! This code is a grid. The first number is the row. The second number is how far across.",
+    props: ["barrel", "crate", "snowpile", "bush", "barrel", "sign"],
+    clues: [["STICKY", "Sticky white goo on every cocoa pot."], ["PUFFY", "Something big and puffy squeezed through the cat door."], ["SLURP", "Somebody wrote SLURP on the window. In cocoa."]],
+    q: "Who's drinking the cocoa?", sus: [["🐈", "The bakery cat"], ["🍡", "A giant marshmallow blob"], ["🧛", "A cocoa vampire"]], ans: 1,
+    solved: "A marshmallow fell out of the bag on a full-moon night and turned into a big, bouncy blob! It just wanted to float in cocoa. Now it gets its own mug every night.",
+    reward: ["cocoa", "carousel"],
+  },
+  {
+    id: "owl", book: 2, title: "The Tapping Tower", place: "station", code: "morse", creature: "owl", cName: "the clockwork owl",
+    intro: "Tap. Tap-tap. TAP. Something taps on the train station roof all night long. The taps are a code: dots and dashes! Find each pattern on the key.",
+    props: ["crate", "barrel", "sign", "crate", "snowpile", "barrel"],
+    clues: [["GEARS", "Little brass gears, dropped on the platform."], ["HOOT", "A creaky HOOT, like a squeaky old door."], ["WINGS", "A drawing of metal wings, folded up neat."]],
+    q: "Who's tapping on the roof?", sus: [["🦉", "A clockwork owl"], ["🐿️", "A tap-dancing squirrel"], ["👻", "A train ghost"]], ans: 0,
+    solved: "An old clockwork owl woke up in the station attic. It was tapping HELLO in dots and dashes! Now it's the station's night guard.",
+    reward: ["clocktower", "bridge"],
+  },
+  {
+    id: "wreath", book: 2, title: "The Wreath Wrecker", place: "street", code: "dbl", creature: "jackalope", cName: "the jackalope",
+    intro: "Somebody is nibbling every Christmas wreath on Main Street! This code is double trouble. Every number got doubled. Cut it in half, then find the letter!",
+    props: ["bush", "mailbox", "snowpile", "barrel", "bush", "snowpile"],
+    clues: [["HORNS", "Two little antler scratches on every door."], ["HOP", "Footprints that go hop... hop... HOP."], ["CHEW", "Nibble marks on the wreaths. Tiny front teeth!"]],
+    q: "Who's eating the wreaths?", sus: [["🦌", "A reindeer"], ["🐐", "A hungry goat"], ["🐰", "A jackalope (a bunny with antlers!)"]], ans: 2,
+    solved: "A jackalope thought the wreaths were snacks! Now Main Street hangs a special carrot wreath just for it.",
+    reward: ["firehouse", "bells"],
+  },
+  {
+    id: "moth", book: 2, title: "Lights Out!", place: "church", code: "math2", creature: "moth", cName: "the giant moth",
+    intro: "The Christmas lights keep disappearing. One string, then two, then the whole church! These sums have TWO steps. Do the times first, then the plus or minus!",
+    props: ["snowpile", "sign", "bush", "crate", "bush", "barrel"],
+    clues: [["DUST", "Sparkly gray dust on every light hook."], ["FLAP", "Something went FLAP FLAP FLAP up in the bell tower."], ["GLOW", "A nest way up high. It glows like a nightlight!"]],
+    q: "Who's taking the lights?", sus: [["🦇", "A bat"], ["🧝", "A grumpy elf"], ["🦋", "A giant moth"]], ans: 2,
+    solved: "A giant fuzzy moth was making the glowiest nest in the world. The town gave it its own string of lights, and it gave all the others back.",
+    reward: ["library", "fountain"],
+  },
+  {
+    id: "frost", book: 2, title: "The Frost Wizard", place: "shack", code: "mixed", creature: "frost", cName: "the Frost Wizard", need: 6, finale: true,
+    intro: "The whole town is freezing solid! Icicles on everything, and an icy laugh from the woods. The Winter Notebook warns about the Frost Wizard. The last notes use three new codes!",
+    props: ["snowpile", "bush", "log", "snowpile", "barrel", "bush"],
+    clues: [["COLD", "The Frost Wizard's heart got cold a long, long time ago.", "grid"], ["ALONE", "Every year he watches the party from outside. Alone.", "morse"], ["INVITE", "The Notebook says the warmest thing of all is an INVITE.", "math2"]],
+    q: "How do we stop the Frost Wizard?", sus: [["🔥", "Build a giant bonfire"], ["💌", "Invite him to the party"], ["🏃", "Run and hide"]], ans: 1,
+    solved: "You handed the Frost Wizard an invitation. He blinked. Then he smiled, and all the ice turned into snowflakes. He's the best dancer at the party!",
+    reward: ["icecastle", "fireworks"],
   },
 ];
+const BOOK1 = CASES.filter(c => !c.book).length;
 const clueCode = (cs, i) => cs.clues[i][2] || cs.code;
 const NOTHING = ["Just a squirrel in a tiny scarf.", "Snow. Lots of snow.", "A sock? Gross.", "Grunkle Stan's lost toupee! Put it back.", "A coupon for Pitt Cola.", "Nothing. Or is it? ...No. Nothing.", "A raccoon says hi. Hi, raccoon!", "Soos's lucky bottle cap.", "A candy wrapper. Mabel's, probably.", "A frozen worm. It wiggles. EW."];
 const STAKE_SPOTS = [[300, 690], [580, 590], [830, 720], [1080, 600], [1350, 690]];
@@ -363,7 +471,9 @@ function loadPlayer(id) {
   save = me ? Object.assign(blankSave(), store.get("v1." + id, {})) : null;
   if (save) {
     if (!Array.isArray(save.plots) || save.plots.length !== NPLOTS) save.plots = blankSave().plots;
-    if (!Array.isArray(save.solved) || save.solved.length !== CASES.length) save.solved = CASES.map(() => false);
+    if (!Array.isArray(save.solved)) save.solved = [];
+    save.solved = CASES.map((_, i) => !!save.solved[i]);
+    save.unlocked = save.unlocked.filter(id => PIECES[id]);
     save.plots = save.plots.map(p => (p && PIECES[p] ? p : null));
   }
   if (me) { roster.last = id; store.set("players", roster); }
@@ -576,10 +686,12 @@ function buildPlots() {
 function syncVillage() {
   if (!save) return;
   const tray = $("tray"); tray.innerHTML = "";
+  // Past 16 pieces the labels come off so the tray stays one or two rows; the message below names the pick.
+  tray.classList.toggle("compact", save.unlocked.length > 16);
   for (const id of Object.keys(PIECES)) {
     if (!save.unlocked.includes(id)) continue;
     const b = document.createElement("button"); b.id = "pc_" + id; b.className = sel === id ? "on" : "";
-    b.innerHTML = `<span class="e">${PIECES[id][1]}</span>${PIECES[id][0]}`;
+    b.innerHTML = `<span class="e">${PIECES[id][1]}</span><span class="t">${PIECES[id][0]}</span>`; b.title = PIECES[id][0]; b.setAttribute("aria-label", PIECES[id][0]);
     b.onclick = () => { SFX.click(); sel = sel === id ? null : id; syncVillage(); };
     tray.append(b);
   }
@@ -609,13 +721,17 @@ function clickPlot(i) {
 function openJournal() {
   const box = $("jList"); box.innerHTML = "";
   const nx = nextCase();
+  const cols = [document.createElement("div"), document.createElement("div")];
+  cols[0].innerHTML = `<h3>📔 Book 1: The Journal</h3>`;
+  cols[1].innerHTML = `<h3>❄️ Book 2: The Winter Notebook${save.solved[BOOK1 - 1] ? "" : " 🔒"}</h3>`;
   CASES.forEach((cs, i) => {
     const row = document.createElement("div"); row.className = "jRow";
     const open = save.solved[i] || i === nx;
     row.innerHTML = `<span class="n">#${i + 1} ${open ? cs.title : "???"}</span>${save.solved[i] ? "✅" : open ? "🔎" : "🔒"}`;
     if (open) { const b = document.createElement("button"); b.id = "jPlay" + i; b.textContent = save.solved[i] ? "Again" : "Play"; b.onclick = () => { SFX.click(); openCase(i); }; row.append(b); }
-    box.append(row);
+    cols[cs.book === 2 ? 1 : 0].append(row);
   });
+  box.append(...cols);
   setScreen("journal");
 }
 
@@ -670,12 +786,30 @@ function openDecoder(k) {
   else if (code in SHIFT) cells = [...AZ].map(L => [L, ""]);
   else if (code === "mirror") cells = [...AZ.slice(0, 13)].map((L, i) => [L, AZ[25 - i]]);
   else if (code === "sym") cells = [...AZ].map((L, i) => [SYM[i], L]);
-  strip.style.gridTemplateColumns = `repeat(13,1fr)`;
-  cells.forEach(([a, b], i) => { const c = document.createElement("div"); c.className = "kc"; c.id = "kc" + i; c.innerHTML = `<span class="a">${a}</span>${b !== "" ? `<span class="b">${b}</span>` : ""}`; strip.append(c); });
+  else if (code === "rev") cells = [...AZ].map((L, i) => [L, 26 - i]);
+  else if (code === "dbl" || code === "math2") cells = [...AZ].map((L, i) => [L, i + 1]);
+  else if (code === "morse") cells = [...AZ].map((L, i) => [L, MORSE[i]]);
+  strip.className = code === "morse" ? "morse" : "";
+  if (code === "grid") {
+    // A real grid: column numbers across the top, row numbers down the side.
+    strip.style.gridTemplateColumns = `repeat(7,1fr)`; strip.className = "grid";
+    const head = t => { const c = document.createElement("div"); c.className = "kh"; c.textContent = t; strip.append(c); };
+    head(""); for (let k = 1; k <= 6; k++) head(k);
+    for (let r = 0; r < 5; r++) {
+      head(r + 1);
+      for (let k = 0; k < 6; k++) { const i = r * 6 + k, c = document.createElement("div"); c.className = "kc"; if (i < 26) { c.id = "kc" + i; c.innerHTML = `<span class="a">${AZ[i]}</span>`; } else c.style.visibility = "hidden"; strip.append(c); }
+    }
+  } else {
+    strip.style.gridTemplateColumns = `repeat(13,1fr)`;
+    cells.forEach(([a, b], i) => { const c = document.createElement("div"); c.className = "kc"; c.id = "kc" + i; c.innerHTML = `<span class="a">${a}</span>${b !== "" ? `<span class="b">${b}</span>` : ""}`; strip.append(c); });
+  }
   $("keyCap").textContent = {
     num: "The key: every letter has a number.", math: "Do the sum, then find the number on the key.",
     shift1: "Each letter moved 1 forward. Go back 1 along the line!", shift3: "Each letter moved 3 forward. Go back 3 along the line!",
     mirror: "Mirror key: each letter's partner is right under it (or above it).", sym: "The Journal's symbol key.",
+    shift2: "Each letter moved 2 forward. Go back 2 along the line!", rev: "Backwards numbers: 1 is Z, 26 is A. Find the number under the letter!",
+    grid: "Grid code: the first number is the row, the second is how far across.", morse: "Dots and dashes! Find the same pattern on the key.",
+    dbl: "Every number is doubled. Cut it in half, then find it on the key!", math2: "Two steps: do the times first, then the plus or minus.",
   }[code];
   $("hintS").textContent = ""; $("decDone").hidden = true;
   renderDecoder(); setScreen("decode");
@@ -692,7 +826,7 @@ function renderDecoder() {
 function hlCell(L, cls = "hl") {
   const c = DEC.code; let i = -1;
   if (c === "mirror") { const j = AZ.indexOf(L); i = j < 13 ? j : 25 - j; }
-  else if (c === "sym" || c === "num" || c === "math" || c in SHIFT) i = AZ.indexOf(L);
+  else i = AZ.indexOf(L);
   const el = $("kc" + i); if (el) el.classList.add(cls);
 }
 function typeLetter(L) {
@@ -711,6 +845,11 @@ function typeLetter(L) {
   else if (c === "math") h = DEC.miss < 2 ? `Mabel: Do the sum first! What is ${tok}?` : `Mabel: ${tok} is ${n}. Number ${n} is glowing on the key!`;
   else if (c in SHIFT) h = DEC.miss < 2 ? `Dipper: Start at ${tok} and go back ${SHIFT[c]}!` : `Dipper: Back ${SHIFT[c]} from the blue ${tok} lands on the glowing letter!`;
   else if (c === "mirror") h = DEC.miss < 2 ? `Mabel: Find ${tok} on the key. Its partner is right next to it, up or down!` : `Mabel: ${tok}'s partner is glowing!`;
+  else if (c === "rev") h = DEC.miss < 2 ? `Find ${tok} on the bottom row of the key. Which letter is on top?` : `${tok} is glowing on the key!`;
+  else if (c === "grid") { const [r, k] = tok.split("·"); h = DEC.miss < 2 ? `Go down to row ${r}, then across to letter ${k}.` : `Row ${r}, letter ${k} is glowing!`; }
+  else if (c === "morse") h = DEC.miss < 2 ? `Look for ${tok} on the key. Count the dots and dashes!` : `${tok} is glowing on the key!`;
+  else if (c === "dbl") h = DEC.miss < 2 ? `Half of ${tok} is... ? Then find that number on the key!` : `Half of ${tok} is ${n}. Number ${n} is glowing!`;
+  else if (c === "math2") { const m = /^(\d+)×(\d+)/.exec(tok), p = m ? m[1] * m[2] : 0; h = DEC.miss < 2 ? `Times first: ${m[1]}×${m[2]} is ${p}. Now do the rest!` : `${tok} is ${n}. Number ${n} is glowing!`; }
   else h = DEC.miss < 2 ? `Dipper: Find the ${tok} on the key. What letter goes with it?` : `Dipper: The ${tok} is glowing on the key!`;
   $("hintS").textContent = h;
   for (const x of $("keyStrip").children) x.classList.remove("hl", "from");
@@ -747,17 +886,17 @@ function accuse(i) {
   }
   SFX.right(); save.right++; persist();
   const need = CS.cs.need || 5;
-  $("stakeP").innerHTML = `It's ${CS.cs.cName}! We need proof for the Journal.<br>Something will peek out from a hiding spot. <b>Click it fast to snap a photo</b> (or press 1 to 5). Listen: the rustling tells you left or right!<br>Snap <b>${need}</b> photos before it sneaks up on you.`;
+  $("stakeP").innerHTML = `It's ${CS.cs.cName}! We need proof for the Journal.<br>Something will peek out from a hiding spot. <b>Click it fast to snap a photo</b> (or press 1 to 5). Listen: the rustling tells you left or right!<br>Snap <b>${need}</b> photos before it sneaks up on you.${CS.cs.book === 2 ? "<br>🦝 <b>Watch out for raccoons!</b> Don't snap them, or the real one sneaks closer." : ""}`;
   setScreen("stakeIntro");
 }
 
 // ---------- Stakeout ----------
 function initStake() {
   const need = CS.cs.need || 5;
-  ST = { need, snaps: 0, creep: 0, max: 3, cur: -1, last: -1, ph: "wait", t: rnd(1, 1.6), peek: 0, cd: 0, flash: 0, pop: 0, won: 0, missLine: "", lineT: 0 };
+  ST = { need, snaps: 0, creep: 0, max: 3, cur: -1, last: -1, ph: "wait", t: rnd(1, 1.6), peek: 0, cd: 0, flash: 0, pop: 0, won: 0, missLine: "", lineT: 0, decoy: false, lastDecoy: true };
 }
-const PEEK_BASE = 1.55, RUSTLE = .7;
-const peekDur = () => (CS && CS.cs.id === "bill" ? 1.35 : PEEK_BASE) * save.ease;
+const PEEK_BASE = 1.55, RUSTLE = .7, DECOY = .3;
+const peekDur = () => (CS && CS.cs.finale ? 1.35 : PEEK_BASE) * save.ease;
 function updStake(dt) {
   const s = ST; if (!s) return;
   s.flash = Math.max(0, s.flash - dt * 3); s.cd = Math.max(0, s.cd - dt); s.lineT = Math.max(0, s.lineT - dt);
@@ -766,6 +905,8 @@ function updStake(dt) {
     if (s.t <= 0) {
       let j; do j = ri(0, 4); while (j === s.last);
       s.cur = j; s.last = j; s.ph = "rustle"; s.t = RUSTLE;
+      // Book 2: sometimes it's just a raccoon. Never two in a row, never first.
+      s.decoy = CS.cs.book === 2 && !s.lastDecoy && Math.random() < DECOY; s.lastDecoy = s.decoy;
       SFX.rustle((STAKE_SPOTS[j][0] - 800) / 800);
     }
   } else if (s.ph === "rustle") {
@@ -773,9 +914,13 @@ function updStake(dt) {
   } else if (s.ph === "peek") {
     s.peek = Math.min(1, s.peek + dt * 5); s.t -= dt;
     if (s.t <= 0) {
-      s.ph = "hide"; s.t = .45; s.creep++;
-      SFX.creep((STAKE_SPOTS[s.cur][0] - 800) / 800);
-      s.missLine = s.creep >= s.max ? "" : pick(["Dipper: It got away! It's sneaking closer...", "Mabel: Too slow! I hear footsteps...", "Dipper: Missed it! Watch the next spot!"]); s.lineT = 2;
+      s.ph = "hide"; s.t = .45;
+      if (s.decoy) { s.missLine = "Just a raccoon. Good thing you didn't snap it!"; s.lineT = 1.6; }
+      else {
+        s.creep++;
+        SFX.creep((STAKE_SPOTS[s.cur][0] - 800) / 800);
+        s.missLine = s.creep >= s.max ? "" : pick(["Dipper: It got away! It's sneaking closer...", "Mabel: Too slow! I hear footsteps...", "Dipper: Missed it! Watch the next spot!"]); s.lineT = 2;
+      }
     }
   } else if (s.ph === "hide" || s.ph === "snapped") {
     s.peek = Math.max(0, s.peek - dt * 4); s.t -= dt;
@@ -796,6 +941,13 @@ function snap(j) {
   const s = ST; if (screen !== "stake" || !s || !["wait", "rustle", "peek"].includes(s.ph)) return;
   if (s.cd > 0) return;
   const [x, y] = STAKE_SPOTS[j];
+  if (j === s.cur && s.decoy && (s.ph === "peek" || s.ph === "rustle")) {
+    // Snapping the raccoon wastes the flash: the real culprit sneaks a step closer.
+    s.creep++; s.ph = "hide"; s.t = .55; s.peek = 1; s.cd = .6; s.flash = .6;
+    SFX.snap(); SFX.meh(); SFX.creep((x - 800) / 800); floatText(x, y - 190, "Oops! A raccoon 🦝", "#ffd34d", 40);
+    s.missLine = s.creep >= s.max ? "" : "That was a raccoon! The real one snuck closer..."; s.lineT = 2;
+    return;
+  }
   if (j === s.cur && (s.ph === "peek" || s.ph === "rustle")) {
     s.snaps++; s.flash = 1; s.ph = "snapped"; s.t = .55; s.peek = 1;
     SFX.snap(); SFX.yelp(); floatText(x, y - 190, "📸 " + s.snaps + "/" + s.need, "#fff", 46);
@@ -823,8 +975,10 @@ function solveCase() {
   solvedFrom = i;
   const newHTML = fresh.length ? `<p style="margin:.2em 0">New for your village:</p>${fresh.map(id => `<span class="big" title="${PIECES[id][0]}">${PIECES[id][1]}</span>`).join("")}<p style="margin:.2em 0 .5em"><b>${fresh.map(id => PIECES[id][0]).join(" + ")}</b></p>` : `<p>You already have this mystery's pieces. Nice detective work anyway!</p>`;
   SFX.solved(); confetti(60);
-  if (i === CASES.length - 1) {
-    $("finaleP").textContent = CS.cs.solved + (first ? " Every mystery in the Journal is solved!" : "");
+  if (CS.cs.finale) {
+    const b2 = CS.cs.book === 2;
+    $("finaleT").textContent = b2 ? "❄️ The Winter Notebook is done!" : "🎄 Weirdmas is saved!";
+    $("finaleP").textContent = CS.cs.solved + (!first ? "" : b2 ? " Every mystery in both books is solved!" : " Every mystery in the Journal is solved! But look, something's buried in the snow by the door: a dusty old Winter Notebook. Book 2 is open!");
     $("finaleNew").innerHTML = newHTML;
     setScreen("finale");
   } else {
@@ -1028,6 +1182,144 @@ const PIECE_DRAW = {
     ell(-30, -48, 18, 7); fillC("#5f8a4a"); snowCap([[0, -190], [-18, -152], [18, -152]]);
     if (!save || save.lights) glow(0, -100, 40 + Math.sin(t * 2) * 6, "#ffe066", .25);
   },
+  postoffice() {
+    rr(-80, -130, 160, 130, 4); fillC("#3a5f9a"); ctx.fillStyle = "#335689"; for (let yy = -120; yy < 0; yy += 14) ctx.fillRect(-80, yy, 160, 2);
+    poly([[-94, -128], [-94, -150], [94, -150], [94, -128]]); fillC("#e8e2d2"); snowCap([[-96, -150], [96, -150], [90, -140], [40, -146], [0, -140], [-40, -146], [-90, -140]]);
+    rr(-46, -146, 92, 18, 4); fillC("#f3e6cf"); txt("POST", 0, -137, 15, "#3a5f9a");
+    win(-66, -108, 34, 36); win(32, -108, 34, 36); rr(-18, -70, 36, 70, 4); fillC("#22304a");
+    rr(54, -40, 20, 40, 6); fillC("#d93a3a"); rr(52, -46, 24, 10, 4); fillC("#f4f8ff");
+    ctx.save(); ctx.translate(-8, -122); rr(-16, -8, 32, 20, 3); fillC("#fff"); ctx.strokeStyle = "#d93a3a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(0, 4); ctx.lineTo(16, -8); ctx.stroke(); ctx.restore();
+  },
+  present(t) {
+    const b = Math.abs(Math.sin(t * 2)) * 4;
+    rr(-62, -90, 124, 90, 6); fillC("#d93a3a"); rr(-70, -112 - b, 140, 26, 6); fillC("#e85a4a");
+    ctx.fillStyle = "#ffd34d"; ctx.fillRect(-10, -90, 20, 90); ctx.fillRect(-10, -112 - b, 20, 26);
+    ell(-22, -124 - b, 22, 12, -.4); fillC("#ffd34d"); ell(22, -124 - b, 22, 12, .4); fillC("#ffd34d"); circ(0, -118 - b, 8); fillC("#e8b830");
+    rr(-70, -114 - b, 140, 7, 3); fillC("#f4f8ff");
+    rr(24, -58, 28, 18, 3); fillC("#fff"); txt("?", 38, -49, 14, "#d93a3a");
+  },
+  snowfort() {
+    rr(-90, -70, 180, 70, 10); fillC("#f4f8ff"); strokeC("#c9d6ee", 3);
+    for (let k = 0; k < 5; k++) { rr(-90 + k * 40, -96, 26, 30, 6); fillC("#fbfdff"); strokeC("#c9d6ee", 3); }
+    ctx.strokeStyle = "#d4dff2"; ctx.lineWidth = 2; for (let yy = -50; yy < 0; yy += 20) { ctx.beginPath(); ctx.moveTo(-88, yy); ctx.lineTo(88, yy); ctx.stroke(); }
+    rr(-24, -48, 48, 48, 22); fillC("#6a7aa0");
+    ctx.fillStyle = "#5a3a22"; ctx.fillRect(60, -150, 5, 60); poly([[65, -150], [100, -140], [65, -128]]); fillC("#d93a3a");
+    for (const [xx, yy] of [[-60, -12], [-46, -10], [-53, -22]]) { circ(xx, yy, 9); fillC("#fff"); strokeC("#c9d6ee", 2); }
+  },
+  reindeer(t) {
+    ctx.fillStyle = "#6a4a2a"; for (const xx of [-36, -20, 24, 40]) ctx.fillRect(xx, -50, 8, 50);
+    ell(0, -66, 52, 26); fillC("#9a6a3a"); ell(-46, -70, 10, 10); fillC("#fff");
+    ctx.save(); ctx.translate(48, -96); ctx.rotate(Math.sin(t * 2) * .06);
+    rr(-12, 0, 24, 40, 10); fillC("#9a6a3a"); ell(6, -6, 24, 18); fillC("#9a6a3a");
+    circ(26, -2, 8); fillC("#ff3a3a"); if (!save || save.lights) glow(26, -2, 26, "#ff6a6a", .5);
+    circ(6, -12, 3.5); fillC("#222");
+    ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(-14, -54); ctx.moveTo(-10, -38); ctx.lineTo(-28, -46); ctx.moveTo(8, -22); ctx.lineTo(10, -56); ctx.moveTo(9, -40); ctx.lineTo(24, -50); ctx.stroke(); ctx.lineCap = "butt";
+    ctx.restore();
+    rr(28, -80, 30, 10, 4); fillC("#d93a3a"); circ(44, -70, 6); fillC("#ffd34d");
+  },
+  cocoa(t) {
+    ctx.fillStyle = "#5a3a22"; ctx.fillRect(-70, -120, 8, 120); ctx.fillRect(62, -120, 8, 120);
+    rr(-80, -60, 160, 60, 4); fillC("#8a5a34"); rr(-84, -66, 168, 10, 4); fillC("#f4f8ff");
+    rr(-50, -52, 100, 22, 4); fillC("#f3e6cf"); txt("COCOA", 0, -41, 15, "#6b3a1a");
+    for (let k = 0; k < 6; k++) { poly([[-86 + k * 29, -126], [-57 + k * 29, -126], [-61 + k * 29, -110], [-82 + k * 29, -110]]); fillC(k % 2 ? "#fff" : "#6b3a1a"); }
+    poly([[-92, -126], [0, -150], [92, -126]]); fillC("#d93a3a"); snowCap([[-92, -126], [0, -150], [92, -126], [0, -136]]);
+    for (const xx of [-36, 0, 36]) { rr(xx - 10, -88, 20, 22, 4); fillC("#fff"); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(xx + 12, -78, 5, -1.4, 1.4); ctx.stroke(); ell(xx, -88, 9, 3); fillC("#6b3a1a");
+      ctx.globalAlpha = .5; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xx, -94); ctx.quadraticCurveTo(xx + 6 * Math.sin(t * 3 + xx), -104, xx, -112); ctx.stroke(); ctx.globalAlpha = 1; }
+  },
+  carousel(t) {
+    rr(-90, -14, 180, 14, 6); fillC("#d93a3a"); ell(0, -14, 90, 10); fillC("#f3e6cf");
+    ctx.fillStyle = "#ffd34d"; ctx.fillRect(-4, -150, 8, 136);
+    for (let k = 0; k < 4; k++) {
+      const a = t * 1.2 + k * Math.PI / 2, xx = Math.cos(a) * 64, front = Math.sin(a) > 0, yy = -60 + Math.sin(t * 3 + k) * 10;
+      ctx.globalAlpha = front ? 1 : .55;
+      ctx.fillStyle = "#e8d9b0"; ctx.fillRect(xx - 2, -150, 4, 140);
+      ell(xx, yy, 18, 10); fillC(["#fff", "#ffd0e0", "#d0f0ff", "#fff2b0"][k]); circ(xx + 14, yy - 10, 7); fillC(["#fff", "#ffd0e0", "#d0f0ff", "#fff2b0"][k]);
+      ctx.globalAlpha = 1;
+    }
+    poly([[-100, -148], [0, -200], [100, -148]]); fillC("#d93a3a");
+    for (let k = 0; k < 5; k++) { poly([[-100 + k * 40, -148], [-80 + k * 40, -200 + Math.abs(k - 2) * 0], [-60 + k * 40, -148]]); fillC(k % 2 ? "#fff" : "#d93a3a"); }
+    poly([[-100, -148], [0, -200], [100, -148]]); strokeC("#a82a2a", 3);
+    rr(-100, -152, 200, 12, 4); fillC("#ffd34d"); circ(0, -206, 9); fillC("#ffd34d");
+    const lit = !save || save.lights; if (lit) for (let k = 0; k < 9; k++) glow(-96 + k * 24, -146, 14, "#fff2a0", .5);
+  },
+  clocktower(t) {
+    rr(-44, -260, 88, 260, 4); fillC("#a8846a"); ctx.fillStyle = "#97765e"; for (let yy = -250; yy < 0; yy += 18) ctx.fillRect(-44, yy, 88, 2);
+    poly([[-56, -258], [0, -330], [56, -258]]); fillC("#4a3a5a"); snowCap([[-56, -258], [0, -330], [56, -258], [0, -280]]);
+    circ(0, -210, 32); fillC(WIN()); strokeC("#3b2516", 5);
+    ctx.strokeStyle = "#3b2516"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, -210); ctx.lineTo(Math.cos(t * .3 - 1.6) * 16, -210 + Math.sin(t * .3 - 1.6) * 16); ctx.moveTo(0, -210); ctx.lineTo(Math.cos(t * 2) * 24, -210 + Math.sin(t * 2) * 24); ctx.stroke(); ctx.lineCap = "butt";
+    win(-14, -150, 28, 40); rr(-18, -62, 36, 62, 16); fillC("#3b2516");
+    ctx.strokeStyle = "#2f8f4e"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -210, 40, Math.PI * .1, Math.PI * .9); ctx.stroke(); circ(0, -170, 6); fillC("#d93a3a");
+  },
+  bridge() {
+    ell(0, -4, 110, 16); fillC("#9fd0f2");
+    ctx.fillStyle = "#8a5a34"; ctx.beginPath(); ctx.moveTo(-110, -10); ctx.quadraticCurveTo(0, -80, 110, -10); ctx.lineTo(110, 2); ctx.quadraticCurveTo(0, -66, -110, 2); ctx.fill();
+    ctx.strokeStyle = "#5a3a22"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-104, -40); ctx.quadraticCurveTo(0, -110, 104, -40); ctx.stroke();
+    for (let k = -4; k <= 4; k++) { const xx = k * 24, top = -40 - (1 - (xx / 104) ** 2) * 35, bot = -10 - (1 - (xx / 110) ** 2) * 35; ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx, bot); ctx.stroke(); }
+    ctx.strokeStyle = "#f4f8ff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-104, -44); ctx.quadraticCurveTo(0, -114, 104, -44); ctx.stroke();
+    for (const xx of [-104, 104]) { rr(xx - 6, -70, 12, 64, 3); fillC("#5a3a22"); rr(xx - 9, -78, 18, 10, 3); fillC("#f4f8ff"); if (!save || save.lights) glow(xx, -80, 24, "#ffd36b", .5); }
+  },
+  firehouse() {
+    rr(-86, -150, 172, 150, 4); fillC("#b8342a"); ctx.fillStyle = "#a02c24"; for (let yy = -140; yy < 0; yy += 14) ctx.fillRect(-86, yy, 172, 2);
+    poly([[-98, -148], [-98, -170], [98, -170], [98, -148]]); fillC("#5a3a2a"); snowCap([[-100, -170], [100, -170], [92, -160], [40, -166], [0, -158], [-40, -166], [-92, -160]]);
+    rr(-24, -230, 48, 62, 3); fillC("#b8342a"); poly([[-32, -228], [0, -258], [32, -228]]); fillC("#5a3a2a"); rr(-12, -216, 24, 28, 12); fillC("#3b2516"); circ(0, -204, 8); fillC("#ffd34d");
+    rr(-60, -100, 120, 100, 8); fillC("#e8e2d2"); ctx.strokeStyle = "#c0b8a4"; ctx.lineWidth = 3; for (let yy = -80; yy < 0; yy += 20) { ctx.beginPath(); ctx.moveTo(-60, yy); ctx.lineTo(60, yy); ctx.stroke(); }
+    rr(-50, -142, 100, 26, 6); fillC("#f3e6cf"); txt("FIRE 1", 0, -129, 18, "#b8342a");
+    ctx.strokeStyle = "#2f8f4e"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, -72, 14, 0, Math.PI * 2); ctx.stroke(); circ(0, -58, 5); fillC("#d93a3a");
+  },
+  bells(t) {
+    ctx.strokeStyle = "#2f6b4a"; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(-70, -110); ctx.quadraticCurveTo(0, -190, 70, -110); ctx.lineTo(70, 0); ctx.stroke();
+    ctx.strokeStyle = "#f4f8ff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-76, -110); ctx.quadraticCurveTo(0, -196, 76, -110); ctx.stroke();
+    for (const d of [-1, 1]) {
+      ctx.save(); ctx.translate(d * 18, -128); ctx.rotate(Math.sin(t * 4) * .3 * d);
+      ctx.fillStyle = "#ffd34d"; ctx.beginPath(); ctx.moveTo(-16, 30); ctx.quadraticCurveTo(-16, 0, 0, 0); ctx.quadraticCurveTo(16, 0, 16, 30); ctx.lineTo(20, 36); ctx.lineTo(-20, 36); ctx.fill(); strokeC("#b8860b", 2);
+      circ(0, 38, 5); fillC("#b8860b"); ctx.restore();
+    }
+    ell(0, -136, 16, 9); fillC("#d93a3a"); ell(-12, -126, 8, 14, .4); fillC("#d93a3a"); ell(12, -126, 8, 14, -.4); fillC("#d93a3a");
+    const lit = !save || save.lights; for (let k = 0; k < 7; k++) { const a = Math.PI * (.15 + k * .7 / 6), xx = -Math.cos(a) * 70, yy = -110 - Math.sin(a) * 60; circ(xx, yy, 5); fillC(["#ff5d5d", "#ffd34d", "#5fb8ff"][k % 3]); if (lit) glow(xx, yy, 14, "#fff2a0", .5); }
+  },
+  library() {
+    rr(-90, -130, 180, 130, 4); fillC("#d8cfbc");
+    poly([[-104, -128], [0, -184], [104, -128]]); fillC("#7a6a8a"); snowCap([[-104, -128], [0, -184], [104, -128], [50, -136], [0, -130], [-50, -136]]);
+    ctx.fillStyle = "#f2efe6"; for (const xx of [-74, -44, 34, 64]) ctx.fillRect(xx, -118, 12, 106);
+    rr(-96, -14, 192, 14, 3); fillC("#b8b0a0"); rr(-90, -124, 180, 8, 2); fillC("#b8b0a0");
+    rr(-20, -76, 40, 64, 18); fillC("#3b2516");
+    rr(-40, -112, 80, 24, 4); fillC("#f3e6cf"); txt("BOOKS", 0, -100, 15, "#5a4a6a");
+    for (let k = 0; k < 6; k++) { rr(-26 + k * 9, -84, 7, 12, 1); fillC(["#d93a3a", "#5fb8ff", "#ffd34d", "#6fe39a", "#c38bff", "#ff8a5a"][k]); }
+    circ(0, -152, 12); fillC(WIN());
+  },
+  fountain(t) {
+    ell(0, -16, 96, 22); fillC("#a8b0bc"); ell(0, -22, 84, 16); fillC("#cfeaff");
+    ctx.strokeStyle = "#e8f6ff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(10, -22, 40, 7, 0, 0, 4); ctx.stroke();
+    rr(-12, -110, 24, 90, 6); fillC("#a8b0bc"); ell(0, -110, 44, 12); fillC("#a8b0bc"); ell(0, -114, 36, 8); fillC("#cfeaff");
+    for (let k = -2; k <= 2; k++) { poly([[k * 16 - 5, -106], [k * 16 + 5, -106], [k * 16, -76 + Math.abs(k) * 8]]); fillC("#dff4ff"); }
+    ell(0, -126, 14, 16); fillC("#cfeaff"); strokeC("#a8c8e0", 2);
+    for (let k = 0; k < 3; k++) { const a = t * 2 + k * 2.1; ctx.globalAlpha = .6 + .4 * Math.sin(a); txt("✦", Math.cos(a) * 50, -40 + Math.sin(a * 1.3) * 10, 16, "#ffffff"); }
+    ctx.globalAlpha = 1;
+  },
+  icecastle(t) {
+    const ice = "#cfeaff", edge = "#8fc0e6";
+    rr(-90, -110, 180, 110, 4); fillC(ice); strokeC(edge, 3);
+    for (const [xx, h] of [[-80, 190], [80, 190], [0, 240]]) {
+      rr(xx - 24, -h, 48, h, 3); fillC("#e4f4ff"); strokeC(edge, 3);
+      poly([[xx - 30, -h], [xx, -h - 60], [xx + 30, -h]]); fillC("#a8d4f4"); strokeC(edge, 3);
+      win(xx - 9, -h + 30, 18, 24);
+      ctx.fillStyle = "#ffd34d"; ctx.fillRect(xx - 1, -h - 84, 3, 26); poly([[xx + 2, -h - 84], [xx + 22, -h - 78], [xx + 2, -h - 72]]); fillC("#5fb8ff");
+    }
+    rr(-24, -70, 48, 70, 22); fillC("#5a8ad8");
+    for (let k = 0; k < 7; k++) { poly([[-90 + k * 26, -110], [-80 + k * 26, -110], [-85 + k * 26, -90 - (k % 2) * 8]]); fillC("#f4fbff"); }
+    glow(0, -150, 140, "#bfe6ff", .15 + .05 * Math.sin(t * 2));
+  },
+  fireworks(t) {
+    rr(-20, -40, 40, 40, 4); fillC("#3a3e50"); rr(-24, -46, 48, 10, 4); fillC("#f4f8ff");
+    ctx.fillStyle = "#d93a3a"; for (const xx of [-12, 0, 12]) ctx.fillRect(xx - 3, -62, 6, 18);
+    const lit = !save || save.lights;
+    for (let b = 0; b < 3; b++) {
+      const ph = (t * .6 + b / 3) % 1, cx = [-60, 50, 0][b], cy = [-260, -230, -320][b], col = ["#ff5d8f", "#ffd34d", "#5fb8ff"][b];
+      if (ph < .35) { const k = ph / .35; circ(cx * k, -60 + (cy + 60) * k, 4); fillC("#fff2a0"); }
+      else { const k = (ph - .35) / .65, r = 20 + k * 70; ctx.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; circ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 5); fillC(col); } if (lit) glow(cx, cy, r, col, .3 * (1 - k)); ctx.globalAlpha = 1; }
+    }
+  },
 };
 function starShape(x, y, r1, r2) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
 function drawShack(x, y, k) {
@@ -1219,9 +1511,133 @@ function drawBill(x, y, s = 1, t = 0, lHand = false) {
   rr(-14, -206, 28, 32, 3); fillC("#111"); rr(-24, -178, 48, 7, 3); fillC("#111");
   ctx.restore();
 }
-const CREATURES = { gnome: [drawGnome, 1.6, 165], waddles: [drawWaddles, 1.3, 115], gobble: [drawGobble, .8, 160], ginger: [drawGingerMan, 1.3, 140], ghost: [drawGhost, .85, 150], eyebat: [drawEyebat, 1.2, 140], bill: [drawBill, .85, 180] };
+// Book 2 culprits (original designs). Feet at (0,0), drawn upward.
+function drawMole(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ell(0, -40, 42, 44); fillC("#6a4a3a");
+  ell(0, -30, 28, 30); fillC("#8a6a56");
+  for (const d of [-1, 1]) { ctx.save(); ctx.scale(d, 1); ctx.rotate(Math.sin(t * 6) * .15); ell(38, -34, 16, 9, -.4); fillC("#f4b6c2"); for (let k = 0; k < 3; k++) { poly([[46 + k * 4, -40 + k * 5], [60 + k * 4, -42 + k * 6], [48 + k * 4, -34 + k * 5]]); fillC("#fff"); } ctx.restore(); }
+  ell(0, -66, 12, 9); fillC("#f48aa8"); circ(-4, -68, 2); fillC("#9a3a5a"); circ(4, -68, 2); fillC("#9a3a5a");
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18, -74); ctx.lineTo(-10, -72); ctx.moveTo(10, -72); ctx.lineTo(18, -74); ctx.stroke();
+  // a stolen mitten for a hat
+  ctx.save(); ctx.translate(4, -86); ctx.rotate(-.25 + Math.sin(t * 3) * .05);
+  rr(-20, -30, 36, 30, 12); fillC("#d93a3a"); ell(18, -16, 9, 13); fillC("#d93a3a"); rr(-22, -6, 40, 9, 4); fillC("#fff");
+  ctx.fillStyle = "#fff"; for (let k = 0; k < 3; k++) ctx.fillRect(-12 + k * 10, -24, 4, 4);
+  ctx.restore();
+  ctx.restore();
+}
+function drawYeti(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y + Math.abs(Math.sin(t * 3)) * -4); ctx.scale(s, s);
+  ell(-22, -6, 22, 10); fillC("#e6eef8"); ell(22, -6, 22, 10); fillC("#e6eef8");
+  ctx.fillStyle = "#f6f9ff"; ctx.beginPath(); ctx.moveTo(-50, -10); ctx.quadraticCurveTo(-64, -120, 0, -140); ctx.quadraticCurveTo(64, -120, 50, -10);
+  for (let i = 0; i < 6; i++) ctx.lineTo(50 - i * 20 - 10, -2 - (i % 2) * 10); ctx.closePath(); ctx.fill(); strokeC("#c9d6ee", 3);
+  for (const d of [-1, 1]) { ctx.save(); ctx.scale(d, 1); ctx.rotate(Math.sin(t * 4) * .2 * d); ell(56, -70, 14, 30, .3); fillC("#f6f9ff"); strokeC("#c9d6ee", 2); ctx.restore(); }
+  ell(0, -96, 30, 24); fillC("#7cc4f0");
+  circ(-11, -100, 6); fillC("#fff"); circ(11, -100, 6); fillC("#fff"); circ(-10, -99, 3); fillC("#123"); circ(12, -99, 3); fillC("#123");
+  ctx.strokeStyle = "#123"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -88, 9, .2, Math.PI - .2); ctx.stroke();
+  poly([[-4, -84], [0, -78], [4, -84]]); fillC("#fff");
+  for (const d of [-1, 1]) { poly([[d * 22, -126], [d * 34, -152], [d * 32, -122]]); fillC("#b9c4d8"); }
+  ctx.restore();
+}
+function drawGlob(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y); const sq = 1 + Math.sin(t * 5) * .05; ctx.scale(s * sq, s / sq);
+  rr(-50, -120, 100, 120, 40); fillC("#fbf7ef"); strokeC("#e2d8c4", 4);
+  ell(0, -118, 50, 16); fillC("#fffdf8"); strokeC("#e2d8c4", 3);
+  // cocoa drips
+  ctx.fillStyle = "#6b3a1a"; ctx.beginPath(); ctx.moveTo(-40, -122); ctx.quadraticCurveTo(0, -112, 40, -122); ctx.lineTo(40, -110); ctx.quadraticCurveTo(30, -90, 24, -108); ctx.quadraticCurveTo(10, -100, -6, -110); ctx.quadraticCurveTo(-14, -86, -20, -108); ctx.lineTo(-40, -112); ctx.fill();
+  circ(-16, -70, 9); fillC("#222"); circ(16, -70, 9); fillC("#222"); circ(-13, -73, 3); fillC("#fff"); circ(19, -73, 3); fillC("#fff");
+  ell(0, -46, 14, 10); fillC("#6b3a1a"); ell(0, -50, 10, 4); fillC("#e88aa0");
+  ell(-28, -56, 7, 4); fillC("#f6b6c6"); ell(28, -56, 7, 4); fillC("#f6b6c6");
+  ctx.restore();
+}
+function drawOwl(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = "#6a5a3a"; ctx.fillRect(-14, -10, 6, 10); ctx.fillRect(8, -10, 6, 10);
+  ell(0, -60, 44, 54); fillC("#c8963a"); strokeC("#8a6220", 4);
+  ctx.strokeStyle = "#a87a2a"; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(0, -44 + k * 10, 20, .3, Math.PI - .3); ctx.stroke(); }
+  for (const d of [-1, 1]) { ctx.save(); ctx.scale(d, 1); ctx.translate(40, -70); ctx.rotate(Math.sin(t * 8) * .25); poly([[0, 0], [30, 20], [24, 50], [4, 40]]); fillC("#a87a2a"); strokeC("#6a4a14", 3); ctx.restore(); }
+  for (const d of [-1, 1]) {
+    circ(d * 18, -84, 17); fillC("#e8d9b0"); strokeC("#6a4a14", 3);
+    ctx.save(); ctx.translate(d * 18, -84); ctx.rotate(t * 2 * d);
+    for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.fillStyle = "#6a4a14"; ctx.fillRect(-2, -16, 4, 5); }
+    ctx.restore();
+    circ(d * 18, -84, 7); fillC("#111"); circ(d * 18 + 2, -86, 2); fillC("#fff");
+  }
+  poly([[-6, -68], [6, -68], [0, -56]]); fillC("#e0603a");
+  for (const d of [-1, 1]) { poly([[d * 24, -104], [d * 36, -128], [d * 12, -110]]); fillC("#c8963a"); strokeC("#8a6220", 3); }
+  circ(0, -30, 6); fillC("#8a6220"); ctx.strokeStyle = "#6a4a14"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -30); ctx.lineTo(4, -30); ctx.stroke();
+  ctx.restore();
+}
+function drawJackalope(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y - Math.abs(Math.sin(t * 5)) * 8); ctx.scale(s, s);
+  ell(-6, -36, 40, 32); fillC("#b88a5a");
+  ell(-40, -22, 14, 12); fillC("#fff");
+  ell(20, -6, 22, 8); fillC("#9a6a3a"); ell(-30, -6, 16, 8); fillC("#9a6a3a");
+  circ(26, -74, 26); fillC("#b88a5a");
+  for (const d of [-1, 1]) { ell(14 + d * 12, -112, 8, 22, d * .2); fillC("#b88a5a"); ell(14 + d * 12, -112, 4, 15, d * .2); fillC("#f4b6c2"); }
+  ctx.strokeStyle = "#6a4a2a"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(26 + d * 6, -96); ctx.lineTo(26 + d * 22, -138); ctx.moveTo(26 + d * 15, -118); ctx.lineTo(26 + d * 32, -124); ctx.moveTo(26 + d * 20, -132); ctx.lineTo(26 + d * 12, -150); ctx.stroke(); }
+  ctx.lineCap = "butt";
+  circ(18, -78, 4); fillC("#222"); circ(36, -78, 4); fillC("#222"); circ(19, -79, 1.5); fillC("#fff"); circ(37, -79, 1.5); fillC("#fff");
+  ell(28, -66, 5, 4); fillC("#e06a8a");
+  rr(22, -60, 5, 8, 1); fillC("#fff"); rr(28, -60, 5, 8, 1); fillC("#fff");
+  ctx.restore();
+}
+function drawMoth(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y - 20 + Math.sin(t * 3) * 6); ctx.scale(s, s);
+  const f = Math.abs(Math.sin(t * 9)) * .35;
+  for (const d of [-1, 1]) {
+    ctx.save(); ctx.scale(d, 1); ctx.translate(10, -70); ctx.rotate(-f);
+    ell(46, -14, 52, 36, -.4); fillC("#b7a98a"); strokeC("#8a7c5e", 3);
+    ell(38, 28, 32, 22, .4); fillC("#a89a7c"); strokeC("#8a7c5e", 3);
+    circ(52, -14, 14); fillC("#f5d76e"); circ(52, -14, 7); fillC("#6a4a2a");
+    ctx.restore();
+  }
+  ell(0, -64, 18, 46); fillC("#d8ccb0"); strokeC("#a89a7c", 3);
+  ctx.strokeStyle = "#b8ac90"; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-16, -50 + k * 10); ctx.lineTo(16, -50 + k * 10); ctx.stroke(); }
+  circ(0, -112, 18); fillC("#e8dcc0");
+  circ(-8, -114, 7); fillC("#222"); circ(8, -114, 7); fillC("#222"); circ(-6, -116, 2.5); fillC("#fff"); circ(10, -116, 2.5); fillC("#fff");
+  ctx.strokeStyle = "#6a5a3a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -128); ctx.quadraticCurveTo(-20, -156, -36, -150); ctx.moveTo(6, -128); ctx.quadraticCurveTo(20, -156, 36, -150); ctx.stroke();
+  ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-30, -10); ctx.quadraticCurveTo(0, 6, 30, -10); ctx.stroke();
+  for (let k = 0; k < 4; k++) { const xx = -24 + k * 16, yy = -6 + Math.sin(k / 3 * Math.PI) * 6; circ(xx, yy, 5); fillC(["#ff5d5d", "#ffd34d", "#6fe39a", "#5fb8ff"][k]); glow(xx, yy, 16, "#fff2a0", .4); }
+  ctx.restore();
+}
+function drawFrost(x, y, s = 1, t = 0, lHand = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // robe
+  poly([[0, -150], [-62, 0], [62, 0]]); fillC("#5a8ad8"); strokeC("#3a64b0", 3);
+  ctx.fillStyle = "#e8f4ff"; for (let k = 0; k < 5; k++) { poly([[-60 + k * 26, 0], [-48 + k * 26, -16], [-36 + k * 26, 0]]); ctx.fill(); }
+  // staff with a snowflake
+  ctx.strokeStyle = "#cfe9ff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(56, 0); ctx.lineTo(70, -170); ctx.stroke();
+  ctx.save(); ctx.translate(70, -182); ctx.rotate(t);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; for (let k = 0; k < 3; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.stroke(); }
+  ctx.restore(); glow(70, -182, 40, "#bfe6ff", .5);
+  // face, beard, hat
+  circ(0, -150, 24); fillC("#d8ecff");
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(-24, -146); ctx.quadraticCurveTo(-26, -96, 0, -76); ctx.quadraticCurveTo(26, -96, 24, -146); ctx.quadraticCurveTo(0, -132, -24, -146); ctx.fill(); strokeC("#c9e0f4", 2);
+  ctx.strokeStyle = "#1a3a6a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-14, -160); ctx.lineTo(-4, -156); ctx.moveTo(14, -160); ctx.lineTo(4, -156); ctx.stroke();
+  circ(-9, -152, 3.5); fillC("#1a3a6a"); circ(9, -152, 3.5); fillC("#1a3a6a");
+  poly([[-36, -166], [36, -166], [10 + Math.sin(t * 2) * 6, -250]]); fillC("#3a64b0"); rr(-38, -172, 76, 10, 5); fillC("#e8f4ff");
+  starShape(6, -206, 9, 4); fillC("#cfe9ff");
+  if (lHand) { ctx.strokeStyle = "#5a8ad8"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-40, -100); ctx.lineTo(-70, -140); ctx.stroke(); }
+  ctx.restore();
+}
+function drawRaccoon(x, y, s = 1, t = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ell(0, -34, 34, 34); fillC("#8a8f99");
+  ell(0, -26, 20, 22); fillC("#c4c8d0");
+  ctx.save(); ctx.translate(30, -20); ctx.rotate(-.6 + Math.sin(t * 4) * .2); for (let k = 0; k < 4; k++) { ell(0, -k * 14, 11, 9); fillC(k % 2 ? "#3a3e46" : "#b4b8c0"); } ctx.restore();
+  circ(0, -78, 28); fillC("#9aa0aa");
+  for (const d of [-1, 1]) { poly([[d * 14, -100], [d * 26, -120], [d * 28, -94]]); fillC("#6a6e78"); }
+  ell(0, -80, 26, 9); fillC("#2a2d33");
+  circ(-11, -80, 5); fillC("#fff"); circ(11, -80, 5); fillC("#fff"); circ(-11, -80, 2.5); fillC("#111"); circ(11, -80, 2.5); fillC("#111");
+  ell(0, -64, 12, 9); fillC("#e8eaee"); circ(0, -68, 4); fillC("#111");
+  ctx.restore();
+}
+const CREATURES = { gnome: [drawGnome, 1.6, 165], waddles: [drawWaddles, 1.3, 115], gobble: [drawGobble, .8, 160], ginger: [drawGingerMan, 1.3, 140], ghost: [drawGhost, .85, 150], eyebat: [drawEyebat, 1.2, 140], bill: [drawBill, .85, 180],
+  mole: [drawMole, 1.3, 150], yeti: [drawYeti, 1.1, 160], glob: [drawGlob, 1.3, 160], owl: [drawOwl, 1.2, 160], jackalope: [drawJackalope, 1.1, 150], moth: [drawMoth, 1.0, 160], frost: [drawFrost, .8, 180], raccoon: [drawRaccoon, 1.3, 140] };
 const COVER_H = { bush: 125, snowpile: 105, barrel: 150, crate: 130 };
-function drawCreature(kind, x, y, s, t, lHand) { const [fn, base] = CREATURES[kind]; if (kind === "bill") fn(x, y, s * base, t, lHand); else fn(x, y, s * base, t); }
+function drawCreature(kind, x, y, s, t, lHand) { const [fn, base] = CREATURES[kind]; fn(x, y, s * base, t, lHand); }
 function drawLHand(x, y, s) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   rr(-8, -70, 16, 70, 8); fillC("#7cd36b"); rr(-8, -14, 52, 16, 8); fillC("#7cd36b");
@@ -1330,7 +1746,8 @@ function drawStake() {
     if (peeking || hasIt) {
       const p = s.ph === "rustle" ? .12 : s.peek, [, , H] = CREATURES[cs.creature], lift = COVER_H[covers[j]] * .8;
       ctx.save(); ctx.beginPath(); ctx.rect(x - 260, -600, 520, y - 30 + 600); ctx.clip();
-      drawCreature(cs.creature, x, y - lift + (H + lift - 30) * (1 - p) - (s.ph === "snapped" ? Math.sin(G.t * 30) * 4 : 0), 1, G.t);
+      const kind = s.decoy ? "raccoon" : cs.creature, HH = CREATURES[kind][2];
+      drawCreature(kind, x, y - lift + (HH + lift - 30) * (1 - p) - (s.ph === "snapped" ? Math.sin(G.t * 30) * 4 : 0), 1, G.t);
       ctx.restore();
     }
     const shake = rust ? Math.sin(G.t * 50) * 6 : 0;
@@ -1356,7 +1773,7 @@ function drawStake() {
       drawCreature(cs.creature, 800, 900, (1.3 + 1.1 * k) * bounce, G.t, s.pop > 1.4);
       if (s.pop > .3 && s.pop < 1.5) { rr(980, 160, 260, 100, 30); fillC("#fff"); txt("HONK!", 1110, 210, 56, "#d93a3a"); }
       if (s.pop > .9 && s.pop < 2.2) txt("ha ha ha!", 560, 260 + Math.sin(s.pop * 10) * 6, 50, "#ffe7b0");
-      if (s.pop > 1.4 && cs.creature !== "bill") { const H = CREATURES[cs.creature][2]; drawLHand(850, 900 - H * 2.4 * .72, 1.3); }
+      if (s.pop > 1.4 && cs.creature !== "bill" && cs.creature !== "frost") { const H = CREATURES[cs.creature][2]; drawLHand(850, 900 - H * 2.4 * .72, 1.3); }
     }
     if (s.ph === "win") txt("Got the proof! 📸", 800, 360, 80, "#ffd34d");
   }
@@ -1365,6 +1782,12 @@ function drawParty() {
   drawVillageBG(); ctx.save(); ctx.translate(800, 760); ctx.scale(2, 2); PIECE_DRAW.xtree(G.t, true); ctx.restore();
   const cast = [[drawStan, 320, 1], [drawSoos, 470, 1], [drawDipper, 600, 1], [drawMabel, 1000, 1], [drawWaddles, 1130, .9], [drawGnome, 1230, 1.2], [drawGingerMan, 1320, 1]];
   cast.forEach(([fn, x, s], i) => fn(x, 830 - Math.abs(Math.sin(G.t * 4 + i)) * 16, s, G.t));
+  drawSnow();
+}
+function drawParty2() {
+  drawVillageBG(); ctx.save(); ctx.translate(800, 760); ctx.scale(2, 2); PIECE_DRAW.xtree(G.t, true); ctx.restore();
+  const cast = [["frost", 300, .75], ["yeti", 440, .8], ["mole", 570, .8], ["owl", 680, .75], ["glob", 960, .8], ["jackalope", 1080, .8], ["moth", 1210, .75], ["raccoon", 1320, .8]];
+  cast.forEach(([k, x, s], i) => drawCreature(k, x, 830 - Math.abs(Math.sin(G.t * 4 + i)) * 16, s, G.t));
   drawSnow();
 }
 function drawVillageBG() { sky(); mountains(); pineRow(400, 46, 120, "#16314a", 1); ground(400); }
@@ -1394,7 +1817,7 @@ function draw() {
   else if (["search", "decode", "accuse"].includes(sc) && CS) { drawSearch(); if (sc !== "search") { ctx.fillStyle = "#0008"; ctx.fillRect(-1500, -600, 4600, 2100); } }
   else if (["stakeIntro", "stake", "caught"].includes(sc) && CS) { drawStake(); if (sc !== "stake") { ctx.fillStyle = "#0007"; ctx.fillRect(-1500, -600, 4600, 2100); } }
   else if (sc === "solved") drawSolved();
-  else if (sc === "finale") drawParty();
+  else if (sc === "finale") { if (CASES[solvedFrom] && CASES[solvedFrom].book === 2) drawParty2(); else drawParty(); }
   else drawVillage();
   drawParts();
   if (["title", "who", "journal"].includes(sc)) { ctx.fillStyle = "rgba(5,5,20,.45)"; ctx.fillRect(-1500, -600, 4600, 2100); }
@@ -1473,13 +1896,13 @@ function wire() {
 function testSetup(name) {
   if (!me) { roster.list.push({ id: "tester", name: "Tester" }); store.set("players", roster); loadPlayer("tester"); persist(); }
   const decodeAll = () => { for (let k = 0; k < 3; k++) { CS.found[k] = true; CS.decoded[k] = true; } };
-  const m = /^(\w+?)(\d)?$/.exec(name) || [];
+  const m = /^(\w+?)(\d+)?$/.exec(name) || [];
   const ci = m[2] != null ? +m[2] - 1 : 0, base = m[1] || name;
   switch (base) {
     case "who": openWho("title"); break;
     case "village": setScreen("village"); break;
-    case "build": save.unlocked = Object.keys(PIECES); save.plots = PLOTS.map((_, i) => Object.keys(PIECES)[i % 17]); sel = "church"; setScreen("village"); break;
-    case "journal": save.solved = [true, true, true, false, false, false, false]; openJournal(); break;
+    case "build": save.unlocked = Object.keys(PIECES); save.plots = PLOTS.map((_, i) => Object.keys(PIECES)[(i + (ci ? 17 : 0)) % Object.keys(PIECES).length]); sel = "church"; setScreen("village"); break;
+    case "journal": save.solved = CASES.map((_, i) => i < (ci ? ci + 1 : 3)); openJournal(); break;
     case "intro": openCase(ci); break;
     case "search": openCase(ci); startSearch(); CS.found[0] = CS.decoded[0] = true; CS.idle = 30; syncSearch(); break;
     case "decode": openCase(ci); startSearch(); openDecoder(ci === 6 ? 2 : 1); typeLetter(DEC.word[0]); typeLetter(DEC.word[1] === "A" ? "B" : "A"); typeLetter(DEC.word[1] === "A" ? "B" : "A"); break;
@@ -1488,10 +1911,11 @@ function testSetup(name) {
     case "stakeintro": openCase(ci); startSearch(); decodeAll(); openAccuse(); accuse(CS.cs.ans); break;
     case "stake": openCase(ci); decodeAll(); initStake(); setScreen("stake"); ST.ph = "peek"; ST.cur = 2; ST.peek = 1; ST.t = 9; ST.snaps = 2; ST.creep = 1; break;
     case "rustle": openCase(ci); decodeAll(); initStake(); setScreen("stake"); ST.ph = "rustle"; ST.cur = 3; ST.t = 9; break;
+    case "decoy": openCase(ci); decodeAll(); initStake(); setScreen("stake"); ST.ph = "peek"; ST.cur = 1; ST.peek = 1; ST.t = 9; ST.decoy = true; break;
     case "pop": openCase(ci); decodeAll(); initStake(); setScreen("stake"); ST.ph = "pop"; ST.t = 9; ST.pop = 1.6; break;
     case "caught": openCase(ci); decodeAll(); initStake(); setScreen("stake"); ST.ph = "pop"; ST.t = .01; pump(50); break;
     case "solved": openCase(ci); decodeAll(); initStake(); setScreen("stake"); solveCase(); break;
-    case "finale": openCase(6); decodeAll(); initStake(); setScreen("stake"); solveCase(); pump(1500); break;
+    case "finale": openCase(m[2] ? ci : 6); decodeAll(); initStake(); setScreen("stake"); solveCase(); pump(1500); break;
     default: setScreen("title");
   }
 }
@@ -1499,11 +1923,17 @@ function pump(ms) { const n = Math.round(ms / (1000 / 60)); for (let i = 0; i < 
 if (DEBUG) {
   window.__wm = {
     get screen() { return screen; }, get save() { return save; }, get me() { return me; }, get CS() { return CS; }, get DEC() { return DEC; }, get ST() { return ST; }, get sel() { return sel; },
-    pump, testSetup, typeLetter, accuse, snap, clickSpot, openCase, encode, decodeTok, evalTok, CASES, PIECES, PLOTS, STAKE_SPOTS, SYM, AZ,
+    pump, testSetup, typeLetter, accuse, snap, clickSpot, openCase, encode, decodeTok, evalTok, CASES, PIECES, PLOTS, STAKE_SPOTS, SYM, AZ, BOOK1, openJournal,
     freeze(on) { rafOn = !on; }, toScreen: (x, y) => [OX + x * S, OY + y * S],
     audit() {
       const bad = [];
       if (new Set(SYM).size !== 26) bad.push("symbols are not all different");
+      if (new Set(MORSE).size !== 26) bad.push("morse is not all different");
+      if (CASES.filter(c => c.finale).length !== 2 || !CASES[BOOK1 - 1].finale || !CASES[CASES.length - 1].finale) bad.push("each book ends on a finale");
+      const rewarded = CASES.flatMap(c => c.reward);
+      if (new Set(rewarded).size !== rewarded.length) bad.push("a reward repeats");
+      for (const id of Object.keys(PIECES)) if (!START_PIECES.includes(id) && !rewarded.includes(id)) bad.push("piece never unlocked: " + id);
+      for (const cs of CASES) if (cs.book === 2 && /Dipper|Mabel|Stan|Soos|Bill/.test(cs.intro + cs.solved + cs.clues.join())) bad.push(cs.id + ": Book 2 stays original");
       for (const cs of CASES) {
         if (cs.sus.length !== 3 || cs.ans < 0 || cs.ans > 2) bad.push(cs.id + ": suspects");
         for (const r of cs.reward) if (!PIECES[r] || !PIECE_DRAW[r]) bad.push(cs.id + ": reward " + r);
@@ -1515,12 +1945,13 @@ if (DEBUG) {
           for (let n = 0; n < 60; n++) {
             const toks = encode(code, w), back = toks.map(t => decodeTok(code, t)).join("");
             if (back !== w) bad.push(`${cs.id}: ${code} ${w} -> ${toks.join(" ")} -> ${back}`);
+            if (code === "math2") for (const t of toks) { const v = evalTok(t); if (!(v >= 1 && v <= 26)) bad.push(`${cs.id}: math2 ${t}`); }
             if (code === "math") for (const t of toks) { const v = evalTok(t); if (!(v >= 1 && v <= 26)) bad.push(`${cs.id}: math ${t}`); if (/−/.test(t) && +t.split("−")[0] > 30) bad.push(`${cs.id}: big ${t}`); }
           }
         });
       }
       for (const id of Object.keys(PIECES)) if (!PIECE_DRAW[id]) bad.push("no drawing for " + id);
-      for (let n = 1; n <= 26; n++) for (let r = 0; r < 40; r++) { const t = mathTok(n); if (evalTok(t) !== n) bad.push(`mathTok ${n} -> ${t}`); }
+      for (let n = 1; n <= 26; n++) for (let r = 0; r < 40; r++) { const t = mathTok(n); if (evalTok(t) !== n) bad.push(`mathTok ${n} -> ${t}`); const u = math2Tok(n); if (evalTok(u) !== n) bad.push(`math2Tok ${n} -> ${u}`); }
       return [...new Set(bad)].slice(0, 20);
     },
   };

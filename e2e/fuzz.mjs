@@ -1,5 +1,6 @@
 // Audits every code, then plays mystery 1 by clicking (wrong letter, wrong suspect, a stakeout catch and retry, building),
-// checks a reload keeps progress, and plays mysteries 2-7 to the finale. No console errors.
+// checks a reload keeps progress, plays mysteries 2-7 to the Book 1 finale, then Book 2 (8-14) with its raccoon decoys.
+// Also checks an old 7-mystery save opens Book 2 without losing anything. No console errors.
 // Usage: node e2e/fuzz.mjs
 import { launch, pageUrl } from "./pw.mjs";
 
@@ -50,9 +51,9 @@ async function crackAll(withMistakes, byKeyboard) {
 // Snaps every peek at once by clicking the real button.
 async function snapUntilDone() {
   for (let n = 0; n < 900; n++) {
-    const s = await page.evaluate(() => ({ sc: __wm.screen, ph: __wm.ST && __wm.ST.ph, cur: __wm.ST && __wm.ST.cur }));
+    const s = await page.evaluate(() => ({ sc: __wm.screen, ph: __wm.ST && __wm.ST.ph, cur: __wm.ST && __wm.ST.cur, decoy: __wm.ST && __wm.ST.decoy }));
     if (s.sc !== "stake") return s.sc;
-    if (s.ph === "peek") await page.locator("#stk" + s.cur).dispatchEvent("pointerdown");
+    if (s.ph === "peek" && !s.decoy) await page.locator("#stk" + s.cur).dispatchEvent("pointerdown");
     await pump(100);
   }
   return await screen();
@@ -148,36 +149,76 @@ try {
   ok(await page.evaluate(() => __wm.me.name === "Tester" && __wm.save.solved[0] && __wm.save.plots[1] === "cottage"), "progress kept after a reload");
   await click("playBtn");
 
-  for (let c = 1; c < 7; c++) {
+  const fin = await page.evaluate(() => __wm.CASES.map(c => !!c.finale));
+  const N = fin.length;
+  ok(N === 14, "two books of seven");
+  for (let c = 1; c < N; c++) {
     step = `mystery ${c + 1}`;
     await click("nextBtn"); await click("goBtn");
     ok(await page.evaluate(c => __wm.CS.i === c, c), "the next mystery opens");
     await crackAll(c === 1, true);
     await click("accuseBtn");
     await click("sus" + await page.evaluate(() => __wm.CS.cs.ans));
-    await click("stakeGo");
+    if (c === 7) {
+      step = "raccoon decoy";
+      ok((await page.textContent("#stakeP")).includes("raccoon"), "Book 2 stakeouts warn about raccoons");
+      await click("stakeGo");
+      await page.evaluate(() => { const s = __wm.ST; s.ph = "peek"; s.cur = 2; s.decoy = true; s.peek = 1; s.t = 1; });
+      await page.locator("#stk2").dispatchEvent("pointerdown");
+      ok(await page.evaluate(() => __wm.ST.creep === 1 && __wm.ST.snaps === 0), "snapping the raccoon lets the culprit creep closer");
+      await page.evaluate(() => { const s = __wm.ST; s.ph = "peek"; s.cur = 3; s.decoy = true; s.peek = 1; s.t = .05; });
+      await pump(200);
+      ok(await page.evaluate(() => __wm.ST.creep === 1), "letting the raccoon go costs nothing");
+      await page.evaluate(() => { __wm.ST.creep = 0; });
+      step = `mystery ${c + 1}`;
+    } else await click("stakeGo");
     const end = await snapUntilDone();
-    ok(end === (c === 6 ? "finale" : "solved"), "stakeout ends in " + end);
-    await click(c === 6 ? "finaleBtn" : "solvedBtn");
+    ok(end === (fin[c] ? "finale" : "solved"), "stakeout ends in " + end);
+    if (c === 6) {
+      ok((await page.textContent("#finaleP")).includes("Book 2 is open"), "the Book 1 finale opens Book 2");
+      ok(await page.evaluate(() => __wm.save.solved.filter(Boolean).length === 7), "seven solved");
+    }
+    if (c === N - 1) ok((await page.textContent("#finaleT")).includes("Winter Notebook"), "the Book 2 finale has its own title");
+    await click(fin[c] ? "finaleBtn" : "solvedBtn");
     ok(await screen() === "village", "back to the village");
+    if (c === 6) ok((await page.textContent("#nextBtn")).includes("#8"), "next is mystery 8");
   }
   step = "after the finale";
   ok(await page.evaluate(() => Object.keys(__wm.PIECES).every(id => __wm.save.unlocked.includes(id))), "every piece is unlocked");
   ok((await page.textContent("#nextBtn")).includes("again"), "next becomes replay");
   await click("nextBtn");
-  ok(await screen() === "journal" && await page.locator("#jList button").count() === 7, "every mystery can be replayed");
+  ok(await screen() === "journal" && await page.locator("#jList button").count() === 14, "every mystery can be replayed");
   await click("jPlay2"); await click("goBtn");
   ok(await page.evaluate(() => __wm.CS.i === 2), "a replay opens");
   await click("leaveCase");
+
+  step = "old save";
+  // A save from before Book 2: seven solved, 17 pieces. It keeps everything and opens mystery 8.
+  await page.evaluate(() => {
+    const old = { solved: [true, true, true, true, true, true, true], unlocked: ["pine", "lamp", "snowman", "cottage", "xtree", "church", "bench", "pond", "sled", "bakery", "ginger", "station", "cane", "toyshop", "gazebo", "tower", "statue"],
+      plots: Array(18).fill(null).map((_, i) => i === 4 ? "statue" : null), ease: 1.1, lights: true, right: 50, wrong: 3, catches: 2 };
+    const r = JSON.parse(localStorage.getItem("weirdmas.test.players"));
+    r.list.push({ id: "oldie", name: "Oldie" }); r.last = "oldie";
+    localStorage.setItem("weirdmas.test.players", JSON.stringify(r));
+    localStorage.setItem("weirdmas.test.v1.oldie", JSON.stringify(old));
+  });
+  await boot();
+  ok(await page.evaluate(() => __wm.me.name === "Oldie" && __wm.save.solved.length === 14 && __wm.save.solved.filter(Boolean).length === 7 && __wm.save.plots[4] === "statue"), "an old save keeps its progress");
+  await click("playBtn");
+  ok((await page.textContent("#nextBtn")).includes("#8"), "an old save goes straight to mystery 8");
+  await click("journalBtn");
+  ok(await page.locator("#jList button").count() === 8, "the journal shows Book 1 and the first Book 2 mystery");
+  await click("jBack");
 
   step = "who am I";
   await click("homeBtn"); await click("whoBtn");
   await page.fill("#plName", "Second"); await click("plAdd");
   ok(await page.evaluate(() => __wm.me.name === "Second" && __wm.save.solved.every(s => !s)), "a new player starts fresh");
   await click("whoBtn");
+  const before = await page.locator(".plRow").count();
   await page.locator(".plRow").nth(1).locator("button").nth(1).click();
   await page.locator(".plRow").nth(1).locator("button").nth(1).click();
-  ok(await page.locator(".plRow").count() === 1, "a player can be deleted");
+  ok(await page.locator(".plRow").count() === before - 1, "a player can be deleted");
 
   ok(!errors.length, "console errors:\n" + errors.join("\n"));
   console.log("fuzz: ok");

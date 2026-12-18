@@ -35,7 +35,9 @@ async function fit(page) {
   });
 }
 const SHOTS = ["title", "who", "village", "build", "journal", "intro", "search", "search3", "decode", "decode2", "decode3", "decode4", "decode5", "decode6", "decode7", "decoded", "accuse", "stakeintro",
-  "stake", "rustle", "stake3", "stake5", "stake6", "stake7", "pop", "pop2", "pop7", "caught", "solved", "solved4", "finale", "intro7", "search7"];
+  "stake", "rustle", "stake3", "stake5", "stake6", "stake7", "pop", "pop2", "pop7", "caught", "solved", "solved4", "finale", "intro7", "search7",
+  "journal8", "journal14", "build2", "intro8", "search8", "decode8", "decode9", "decode10", "decode11", "decode12", "decode13", "decode14", "stake8", "stake9", "stake10", "stake11", "stake12",
+  "stake13", "stake14", "decoy9", "pop8", "pop14", "solved10", "finale14"];
 
 try {
   for (const [vp, tag] of [[{ width: 1920, height: 1080 }, ""], [{ width: 1366, height: 768 }, "1366-"]]) {
@@ -52,7 +54,7 @@ try {
 
   // Slow photographers: snap this many seconds after the culprit starts peeking, and retry until solved.
   const page = await open({ width: 1920, height: 1080 }, "village");
-  for (const [ci, reacts] of [[0, [.6, 1.2, 1.7]], [6, [.6, 1.2, 1.7]]]) {
+  for (const [ci, reacts] of [[0, [.6, 1.2, 1.7]], [6, [.6, 1.2, 1.7]], [8, [.6, 1.2, 1.7]], [13, [.6, 1.2, 1.7]]]) {
     for (const r of reacts) {
       step = `slow photographer case ${ci + 1} at ${r}s`;
       const res = await page.evaluate(([ci, r]) => {
@@ -66,7 +68,7 @@ try {
           while (w.screen === "stake" && t < 300) {
             const s = w.ST;
             peekFor = s.ph === "peek" ? peekFor + 1 / 60 : 0;
-            if (s.ph === "peek" && peekFor >= r) w.snap(s.cur);
+            if (s.ph === "peek" && peekFor >= r && !s.decoy) w.snap(s.cur);
             w.pump(1000 / 60); t += 1 / 60;
           }
           if (w.screen !== "caught") break;
